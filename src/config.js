@@ -18,4 +18,7 @@ export const config = Object.freeze({
   rateLimitMax: integer(process.env.RATE_LIMIT_MAX, 60, 1, 100_000),
   uploadDir: path.resolve(process.env.UPLOAD_DIR || path.join(root, 'public', 'uploads')),
   metadataDir: path.resolve(process.env.METADATA_DIR || path.join(root, 'data')),
+  tempShareTtlMs: 60 * 60 * 1000,
+  tempShareMaxFiles: integer(process.env.TEMP_SHARE_MAX_FILES, 10, 1, 50),
+  tempShareMaxTotalBytes: integer(process.env.TEMP_SHARE_MAX_TOTAL_MB, 1024, 1, 10_240) * 1024 * 1024,
 });

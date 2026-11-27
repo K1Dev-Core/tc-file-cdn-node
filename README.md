@@ -55,6 +55,19 @@ Response:
 | `GET` | `/v1/files/:id/preview` | No | Inline preview for supported raster images and video media (supports byte ranges) |
 | `GET` | `/v1/files/:id/download` | No | Download; supports byte ranges for media/resume |
 | `DELETE` | `/v1/files/:id` | API key | Permanently delete the file and metadata |
+| `POST` | `/v1/temp-shares` | No token | Upload up to 10 files as a temporary share; expires after one hour |
+| `GET` | `/v1/temp-shares/:token` | No | List files and per-file download links until the share expires |
+| `GET` | `/v1/temp-shares/:token/files/:fileId/download` | No | Download one file from a temporary share |
+
+Temporary shares accept `multipart/form-data` with repeated `files` fields. The anonymous upload API is rate-limited to 5 share uploads per IP in 15 minutes, up to 10 files per share, up to the configured per-file limit, and 1 GB total by default. The service removes expired temporary files and their metadata in a background cleanup pass once per minute, and also checks expiration when a share is opened or downloaded.
+
+```sh
+curl -X POST https://manus.k1god.com/v1/temp-shares \
+  -F 'files=@./photo.png' \
+  -F 'files=@./document.pdf'
+```
+
+The response contains a `token`, `expiresAt`, and the uploaded file list. Open the web app at `/share/{token}` to show a mobile-friendly download page. The API data endpoint returns each file's `downloadUrl`.
 
 Downloads always use `application/octet-stream`, `Content-Disposition: attachment`, and `X-Content-Type-Options: nosniff`. That allows arbitrary extensions without letting an uploaded HTML or script execute on the CDN origin. Downloads support `Range: bytes=...` for resumable and media-style clients. The preview route serves only allowlisted raster image and video MIME types inline, supports `Range` for video playback, and keeps SVG and HTML download-only.
 
@@ -122,6 +135,8 @@ Put a domain or CDN proxy in front of the Node server and set `BASE_URL` to that
 | `MAX_FILE_SIZE_MB` | `250` | Maximum size per file, from 1 MB to 10 GB |
 | `RATE_LIMIT_WINDOW_MS` | `60000` | Rate limit window |
 | `RATE_LIMIT_MAX` | `60` | Requests allowed per IP in the window |
+| `TEMP_SHARE_MAX_FILES` | `10` | Maximum number of files in an anonymous temporary share |
+| `TEMP_SHARE_MAX_TOTAL_MB` | `1024` | Maximum total bytes per temporary share |
 | `TRUST_PROXY` | `0` | Set to `1` only when deployed behind one trusted reverse proxy, so rate limits can use the client IP |
 | `UPLOAD_DIR` | `public/uploads` | Optional absolute path for uploaded file bytes |
 | `METADATA_DIR` | `data` | Optional absolute path for metadata sidecars |

@@ -15,7 +15,7 @@ export function errorHandler(error, req, res, _next) {
   if (error instanceof multer.MulterError) {
     status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
     code = error.code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : 'INVALID_UPLOAD';
-    message = error.code === 'LIMIT_FILE_SIZE' ? 'File exceeds the configured size limit' : 'Upload must contain exactly one file in the "file" field';
+    message = error.code === 'LIMIT_FILE_SIZE' ? 'File exceeds the configured size limit' : error.code === 'LIMIT_FILE_COUNT' ? 'Too many files in one temporary share' : 'Invalid file upload';
   } else if (error.code === 'ENOSPC') {
     status = 507;
     code = 'STORAGE_FULL';

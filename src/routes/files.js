@@ -34,7 +34,10 @@ const previewUrl = (id) => `${config.baseUrl}/v1/files/${id}/preview`;
 const previewMimeTypes = new Set([
   'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/bmp',
   'video/mp4', 'video/webm', 'video/ogg', 'video/quicktime', 'video/x-m4v', 'video/3gpp', 'video/mpeg', 'video/x-msvideo',
+  'audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/aac',
+  'audio/wav', 'audio/wave', 'audio/x-wav', 'audio/vnd.wave', 'audio/x-pn-wav',
 ]);
+const supportsPreview = (mimeType) => previewMimeTypes.has(String(mimeType || '').toLowerCase().split(';', 1)[0].trim());
 
 router.post('/', authorizeUpload, upload.single('file'), asyncRoute(async (req, res) => {
   if (!req.file) throw new HttpError(400, 'FILE_REQUIRED', 'Select one file using the "file" field');
@@ -56,19 +59,19 @@ router.post('/', authorizeUpload, upload.single('file'), asyncRoute(async (req, 
   } finally {
     await rm(req.file.path, { force: true });
   }
-  res.status(201).json({ data: { ...metadata, url: downloadUrl(id), downloadUrl: downloadUrl(id), previewUrl: previewMimeTypes.has(metadata.mimeType) ? previewUrl(id) : null, infoUrl: `${config.baseUrl}/v1/files/${id}` } });
+  res.status(201).json({ data: { ...metadata, url: downloadUrl(id), downloadUrl: downloadUrl(id), previewUrl: supportsPreview(metadata.mimeType) ? previewUrl(id) : null, infoUrl: `${config.baseUrl}/v1/files/${id}` } });
 }));
 
 router.get('/:id', asyncRoute(async (req, res) => {
   validId(req.params.id);
   const info = await getFileInfo(req.params.id);
-  res.json({ data: { ...info, url: downloadUrl(info.id), downloadUrl: downloadUrl(info.id), previewUrl: previewMimeTypes.has(info.mimeType) ? previewUrl(info.id) : null } });
+  res.json({ data: { ...info, url: downloadUrl(info.id), downloadUrl: downloadUrl(info.id), previewUrl: supportsPreview(info.mimeType) ? previewUrl(info.id) : null } });
 }));
 
 router.get('/:id/preview', asyncRoute(async (req, res, next) => {
   validId(req.params.id);
   const info = await getFileInfo(req.params.id);
-  if (!previewMimeTypes.has(info.mimeType)) throw new HttpError(415, 'PREVIEW_NOT_SUPPORTED', 'Preview is available for supported image and video files only');
+  if (!supportsPreview(info.mimeType)) throw new HttpError(415, 'PREVIEW_NOT_SUPPORTED', 'Preview is available for supported image, audio, and video files only');
 
   let start = 0;
   let end = info.size - 1;
